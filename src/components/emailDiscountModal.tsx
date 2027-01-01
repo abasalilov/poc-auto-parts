@@ -1,5 +1,6 @@
-import { Fragment, useRef, useState } from "react";
-import { Formik } from "formik";
+import { Fragment, useActionState, useRef, useState, type Ref } from "react";
+import { useFormStatus } from "react-dom";
+import { useFormik } from "formik";
 import * as Yup from "yup";
 import Input from "@mui/joy/Input";
 
@@ -123,81 +124,13 @@ export default function EmailDiscountModal() {
                     </div>
                   )}
                   {!showEmailMsgSection && (
-                    <Formik
-                      initialValues={{
-                        email: user?.email || "",
-                      }}
-                      validationSchema={Yup.object().shape({
-                        email: Yup.string()
-                          .matches(
-                            /^(([^<>()\[\]\\.,;:\s@"]+(\.[^<>()\[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/,
-                            "Please enter a valid email",
-                          )
-                          .required("Email Address is Required"),
-                      })}
-                      onSubmit={async (values, { setSubmitting }) => {
-                        emailSaved
-                          ? handleCloseModal()
-                          : await handleSaveEmail(values.email);
-                        setSubmitting(false);
-                      }}
-                    >
-                      {({
-                        values,
-                        errors,
-                        touched,
-                        handleChange,
-                        handleBlur,
-                        handleSubmit,
-                        isSubmitting,
-                      }) => (
-                        <form onSubmit={handleSubmit}>
-                          <div>
-                            <label
-                              htmlFor="email"
-                              className="font-mont block text-sm font-medium leading-6 text-gray-900"
-                            >
-                              Email address
-                            </label>
-                            <div className="mt-2">
-                              <Input
-                                className="font-mont block w-full rounded-md border-transparent py-1.5 placeholder:text-gray-400 sm:text-sm sm:leading-6 activer:outline-none"
-                                type="email"
-                                name="email"
-                                placeholder="Email"
-                                onChange={handleChange}
-                                onBlur={handleBlur}
-                                value={values.email}
-                              />
-                              <div className="h-8 mt-4 font-mont">
-                                {errors.email && touched.email && (
-                                  <h4 className="font-mont ml-2 text-red-500">
-                                    {errors.email as string}
-                                  </h4>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                          <div className="mt-5 sm:mt-6 sm:grid sm:grid-flow-row-dense sm:grid-cols-2 sm:gap-3">
-                            <button
-                              className="font-mont inline-flex w-full justify-center rounded-md bg-parts-pass-blue px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-parts-pass-green focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 sm:col-start-2"
-                              type="submit"
-                              disabled={isSubmitting}
-                            >
-                              {emailSaved ? "Continue Shopping" : "Save Email"}
-                            </button>
-                            <button
-                              type="button"
-                              className="font-mont mt-3 inline-flex w-full justify-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 sm:col-start-1 sm:mt-0"
-                              onClick={handleCloseModal}
-                              ref={userEmailDiscountRef}
-                            >
-                              No Thank You
-                            </button>
-                          </div>
-                        </form>
-                      )}
-                    </Formik>
+                    <EmailDiscountForm
+                      initialEmail={user?.email || ""}
+                      emailSaved={emailSaved}
+                      onSave={handleSaveEmail}
+                      onClose={handleCloseModal}
+                      closeRef={userEmailDiscountRef}
+                    />
                   )}
                 </div>
               </DialogPanel>
@@ -206,5 +139,98 @@ export default function EmailDiscountModal() {
         </div>
       </Dialog>
     </Transition>
+  );
+}
+
+/** Disabled while the form action runs. */
+function SaveButton({ emailSaved }: { emailSaved: boolean }) {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      className="font-mont inline-flex w-full justify-center rounded-md bg-parts-pass-blue px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-parts-pass-green focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 sm:col-start-2"
+      type="submit"
+      disabled={pending}
+    >
+      {emailSaved ? "Continue Shopping" : "Save Email"}
+    </button>
+  );
+}
+
+interface EmailDiscountFormProps {
+  initialEmail: string;
+  emailSaved: boolean;
+  onSave: (email: string) => Promise<void>;
+  onClose: () => void;
+  closeRef: Ref<HTMLButtonElement>;
+}
+
+/** Mounted with the modal section, so it starts from the signed-in user's current email. */
+function EmailDiscountForm({ initialEmail, emailSaved, onSave, onClose, closeRef }: EmailDiscountFormProps) {
+  const formik = useFormik({
+    initialValues: {
+      email: initialEmail,
+    },
+    validationSchema: Yup.object().shape({
+      email: Yup.string()
+        .matches(
+          /^(([^<>()\[\]\\.,;:\s@"]+(\.[^<>()\[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/,
+            "Please enter a valid email",
+        )
+        .required("Email Address is Required"),
+    }),
+    // Submission goes through the form action below.
+    onSubmit: () => {},
+  });
+
+  const [, formAction] = useActionState(async () => {
+    // Same as Formik's submit: touch every field, validate, stop on errors.
+    formik.setTouched({ email: true }, false);
+    const errors = await formik.validateForm();
+    if (Object.keys(errors).length > 0) return null;
+    emailSaved ? onClose() : await onSave(formik.values.email);
+    return null;
+  }, null);
+  const { values, errors, touched, handleChange, handleBlur } = formik;
+
+  return (
+    <form action={formAction}>
+      <div>
+        <label
+          htmlFor="email"
+          className="font-mont block text-sm font-medium leading-6 text-gray-900"
+        >
+          Email address
+        </label>
+        <div className="mt-2">
+          <Input
+            className="font-mont block w-full rounded-md border-transparent py-1.5 placeholder:text-gray-400 sm:text-sm sm:leading-6 activer:outline-none"
+            type="email"
+            name="email"
+            placeholder="Email"
+            onChange={handleChange}
+            onBlur={handleBlur}
+            value={values.email}
+          />
+          <div className="h-8 mt-4 font-mont">
+            {errors.email && touched.email && (
+              <h4 className="font-mont ml-2 text-red-500">
+                {errors.email as string}
+              </h4>
+            )}
+          </div>
+        </div>
+      </div>
+      <div className="mt-5 sm:mt-6 sm:grid sm:grid-flow-row-dense sm:grid-cols-2 sm:gap-3">
+        <SaveButton emailSaved={emailSaved} />
+        <button
+          type="button"
+          className="font-mont mt-3 inline-flex w-full justify-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 sm:col-start-1 sm:mt-0"
+          onClick={onClose}
+          ref={closeRef}
+        >
+          No Thank You
+        </button>
+      </div>
+    </form>
   );
 }
