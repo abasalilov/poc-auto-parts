@@ -9,9 +9,9 @@ import { toOrderSummary, type OrderSummary } from "@/lib/orderSummary";
 import { isRemoteState, remoteShippingCents } from "@/lib/shippingRates";
 import { SHIPPING_LINE_NAME, shippingLineItem } from "@/lib/stripeCheckout";
 
-const getSiteUrl = () => {
+const getSiteUrl = async () => {
   if (process.env.NODE_ENV === "development") {
-    const host = headers().get("host");
+    const host = (await headers()).get("host");
     if (host) return `http://${host}`;
   }
   const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || "";
@@ -67,7 +67,7 @@ export async function createCheckoutSession(
   const priced = await priceLines(lines);
   if (!priced.ok) return priced;
 
-  const siteUrl = getSiteUrl();
+  const siteUrl = await getSiteUrl();
   const session = await getStripe().checkout.sessions.create({
     ...SESSION_OPTIONS,
     success_url: `${siteUrl}/orders/{CHECKOUT_SESSION_ID}`,
@@ -93,7 +93,7 @@ const createElementsSession = async (
   const session = await getStripe().checkout.sessions.create({
     ...SESSION_OPTIONS,
     ...extra,
-    return_url: `${getSiteUrl()}/orders/{CHECKOUT_SESSION_ID}`,
+    return_url: `${await getSiteUrl()}/orders/{CHECKOUT_SESSION_ID}`,
     line_items: priced.lineItems,
     metadata: shippingMetadata(priced),
     ui_mode: "elements",

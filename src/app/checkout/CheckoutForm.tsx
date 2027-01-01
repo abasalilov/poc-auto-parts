@@ -1,5 +1,5 @@
 "use client";
-import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useActionState, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { LockClosedIcon } from "@heroicons/react/24/outline";
 import {
@@ -46,6 +46,7 @@ export default function CheckoutForm({
   const [email, setEmail] = useState(defaultEmail ?? "");
   const [emailError, setEmailError] = useState("");
   const [paymentError, setPaymentError] = useState("");
+  /** True from the Stripe confirm call on; only reset when it fails (success redirects). */
   const [paying, setPaying] = useState(false);
   const [hasExpressWallets, setHasExpressWallets] = useState(false);
   const [updatingShipping, setUpdatingShipping] = useState(false);
@@ -113,6 +114,14 @@ export default function CheckoutForm({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status?.type]);
+
+  /** The pay flow, set below once the checkout has loaded; the form action calls it. */
+  const payRef = useRef<() => Promise<void>>(async () => {});
+  /** Pay form action, declared before the early returns; React runs one at a time and the button stays disabled while it runs. */
+  const [, payAction, payPending] = useActionState(async (): Promise<null> => {
+    await payRef.current();
+    return null;
+  }, null);
 
   if (checkoutState.type === "loading") {
     return (
@@ -184,8 +193,7 @@ export default function CheckoutForm({
     return true;
   };
 
-  const handlePay = async () => {
-    if (paying) return;
+  payRef.current = async () => {
     setPaymentError("");
     if (!email.trim()) {
       setEmailError("Enter your email so we can send your receipt.");
@@ -196,7 +204,9 @@ export default function CheckoutForm({
       track("checkout_validation_error", { error_message: "email" });
       return;
     }
-    if (!(await priceShippingFor(checkout.shippingAddress?.address.state))) return;
+    if (!(await priceShippingFor(checkout.shippingAddress?.address.state))) {
+      return;
+    }
 
     setPaying(true);
     track(
@@ -335,16 +345,15 @@ export default function CheckoutForm({
             />
           </Section>
 
-          <div>
+          <form action={payAction}>
             {paymentError && (
               <p className="font-mont mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
                 {paymentError}
               </p>
             )}
             <button
-              type="button"
-              onClick={handlePay}
-              disabled={paying || updatingShipping}
+              type="submit"
+              disabled={payPending || paying || updatingShipping}
               className="font-mont flex w-full items-center justify-center gap-2 rounded-lg bg-parts-pass-blue px-4 py-3.5 text-base font-semibold text-white shadow-sm hover:bg-parts-pass-blue-light disabled:cursor-not-allowed disabled:opacity-60"
             >
               <LockClosedIcon className="h-4 w-4" aria-hidden="true" />
@@ -358,7 +367,7 @@ export default function CheckoutForm({
               Payments are processed securely by Stripe. Card details never
               touch our servers.
             </p>
-          </div>
+          </form>
         </div>
       </div>
 

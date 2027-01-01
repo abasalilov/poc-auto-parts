@@ -1,12 +1,13 @@
 "use client";
-import React, { useContext, useState } from "react";
+import React, { startTransition, useActionState, useContext } from "react";
+import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useFirestore } from "reactfire";
 import { getAuth, linkWithCredential, EmailAuthProvider } from "firebase/auth";
 import { collection, doc, setDoc } from "firebase/firestore";
 import CircularProgress from "@mui/joy/CircularProgress";
 
-import { Formik } from "formik";
+import { useFormik } from "formik";
 import * as Yup from "yup";
 import Input from "@mui/joy/Input";
 import { UserContext } from "@/context/UserContext";
@@ -17,96 +18,117 @@ import { useBackForwardRestore } from "@/lib/useBackForwardRestore";
 
 interface CreateAccountSectionProps {}
 
+type SignUpState = { error: string; signedUp: boolean };
+const INITIAL_STATE: SignUpState = { error: "", signedUp: false };
+const RESET = "reset";
+
+/** Shown until the form action starts; disabled while it runs. */
+function SubmitButton() {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      className="font-mont mt-10 flex w-full justify-center rounded-md bg-parts-pass-blue px-3 py-1.5 text-sm font-semibold leading-6 text-white shadow-sm hover:bg-parts-pass-green focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+    >
+      Create Account
+    </button>
+  );
+}
+
 export default function CreateAccountSection(props: CreateAccountSectionProps) {
   const auth = getAuth();
   const firestore = useFirestore();
   const router = useRouter();
   const { user, setUser } = useContext(UserContext);
   const { readyToCheckout, checkout } = useContext(CartContext);
-  const [processing, setProcessing] = useState(false);
-  useBackForwardRestore(() => setProcessing(false));
-  const [signUpError, setSignUpError] = useState<any>("");
 
-  const handleSubmit = async (values: any) => {
-    setProcessing(true);
-    try {
-      const { email, password } = values;
-      const credential = await EmailAuthProvider.credential(email, password);
-      const currentUser = auth.currentUser;
-      if (currentUser) {
-        const userCredential = await linkWithCredential(
-          currentUser,
-          credential,
-        );
-        const usersRef = collection(firestore, USERS);
-        await setDoc(doc(usersRef, userCredential.user.uid), {
-          name: values.name,
-          email: values.email,
-          timestamp: new Date(),
-        });
-        setUser(userCredential.user);
-        if (typeof window !== undefined) {
-          trackGa4SignUp({ userId: user.uid, method: "email" });
+  const formik = useFormik({
+    initialValues: {
+      name: "",
+      email: user?.email || "",
+      password: "",
+      passwordConfirmation: "",
+    },
+    validationSchema: Yup.object().shape({
+      name: Yup.string().required("Name is Required"),
+      email: Yup.string()
+        .matches(
+          /^(([^<>()\[\]\\.,;:\s@"]+(\.[^<>()\[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/,
+          "Please enter a valid email",
+        )
+        .required("Email Address is Required"),
+      password: Yup.string()
+        .min(8, "Password is too short - should be 8 chars minimum.")
+        .matches(/[0-9]/, "Password must contain at least one number")
+        .matches(
+          /[A-Z]/,
+          "Password must contain at lease one uppercase letter",
+        )
+        .required("Password is required"),
+      passwordConfirmation: Yup.string()
+        .oneOf([Yup.ref("password")], "Passwords must match")
+        .required("Please confirm your password"),
+    }),
+    // Submission goes through the form action below.
+    onSubmit: () => {},
+  });
+
+  const [state, formAction, isPending] = useActionState(
+    async (prev: SignUpState, payload: FormData | typeof RESET): Promise<SignUpState> => {
+      if (payload === RESET) return INITIAL_STATE;
+      // Same as Formik's submit: touch every field, validate, stop on errors.
+      formik.setTouched(
+        { name: true, email: true, password: true, passwordConfirmation: true },
+        false,
+      );
+      const errors = await formik.validateForm();
+      if (Object.keys(errors).length > 0) return prev;
+      const values = formik.values;
+      try {
+        const { email, password } = values;
+        const credential = await EmailAuthProvider.credential(email, password);
+        const currentUser = auth.currentUser;
+        if (currentUser) {
+          const userCredential = await linkWithCredential(
+            currentUser,
+            credential,
+          );
+          const usersRef = collection(firestore, USERS);
+          await setDoc(doc(usersRef, userCredential.user.uid), {
+            name: values.name,
+            email: values.email,
+            timestamp: new Date(),
+          });
+          setUser(userCredential.user);
+          if (typeof window !== undefined) {
+            trackGa4SignUp({ userId: user.uid, method: "email" });
+          }
         }
-      }
 
-      if (readyToCheckout) {
-        await checkout();
-      } else {
-        router.push("/");
+        if (readyToCheckout) {
+          await checkout();
+        } else {
+          router.push("/");
+        }
+        return { error: "", signedUp: true };
+      } catch (error: any) {
+        console.log("error in signing up", error);
+        const errorCode = error.code;
+        return { error: errorCode, signedUp: false };
       }
-    } catch (error: any) {
-      console.log("error in signing up", error);
-      const errorCode = error.code;
-      setSignUpError(errorCode);
-      setProcessing(false);
-    }
-  };
+    },
+    INITIAL_STATE,
+  );
+  // Keep the spinner up after sign-up until the page changes; clear it on Back.
+  useBackForwardRestore(() => startTransition(() => formAction(RESET)));
+  const processing = isPending || state.signedUp;
+  const signUpError: any = state.error ?? "";
+  const { values, errors, touched, handleChange, handleBlur } = formik;
 
   return (
     <div className="w-full">
-      <Formik
-        initialValues={{
-          name: "",
-          email: user?.email || "",
-          password: "",
-          passwordConfirmation: "",
-        }}
-        validationSchema={Yup.object().shape({
-          name: Yup.string().required("Name is Required"),
-          email: Yup.string()
-            .matches(
-              /^(([^<>()\[\]\\.,;:\s@"]+(\.[^<>()\[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/,
-              "Please enter a valid email",
-            )
-            .required("Email Address is Required"),
-          password: Yup.string()
-            .min(8, "Password is too short - should be 8 chars minimum.")
-            .matches(/[0-9]/, "Password must contain at least one number")
-            .matches(
-              /[A-Z]/,
-              "Password must contain at lease one uppercase letter",
-            )
-            .required("Password is required"),
-          passwordConfirmation: Yup.string()
-            .oneOf([Yup.ref("password")], "Passwords must match")
-            .required("Please confirm your password"),
-        })}
-        onSubmit={async (values, { setSubmitting }) => {
-          await handleSubmit(values);
-          setSubmitting(false);
-        }}
-      >
-        {({
-          values,
-          errors,
-          touched,
-          handleChange,
-          handleBlur,
-          handleSubmit,
-          isSubmitting,
-        }) => (
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form action={formAction} className="space-y-6">
             <div className="my-4">
               <label
                 htmlFor="name"
@@ -216,14 +238,7 @@ export default function CreateAccountSection(props: CreateAccountSectionProps) {
             </div>
 
             <div className="">
-              {!processing && (
-                <button
-                  type="submit"
-                  className="font-mont mt-10 flex w-full justify-center rounded-md bg-parts-pass-blue px-3 py-1.5 text-sm font-semibold leading-6 text-white shadow-sm hover:bg-parts-pass-green focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-                >
-                  Create Account
-                </button>
-              )}
+              {!processing && <SubmitButton />}
               {processing && (
                 <div className="flex justify-center items-center h-20">
                   <CircularProgress size="lg" />
@@ -236,8 +251,6 @@ export default function CreateAccountSection(props: CreateAccountSectionProps) {
               </div>
             </div>
           </form>
-        )}
-      </Formik>
     </div>
   );
 }

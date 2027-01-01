@@ -1,6 +1,8 @@
 import { ImageResponse } from "next/og";
 
 export const runtime = "edge";
+// Rendered on the edge; ImageResponse sends an immutable Cache-Control, so the CDN keeps it.
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   return new ImageResponse(

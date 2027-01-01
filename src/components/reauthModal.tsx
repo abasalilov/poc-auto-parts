@@ -1,4 +1,5 @@
 import { Fragment, useRef } from "react";
+import { useFormStatus } from "react-dom";
 
 import Input from "@mui/joy/Input";
 
@@ -8,9 +9,23 @@ import { XMarkIcon } from "@heroicons/react/24/outline";
 interface ReAuthModal {
   open: boolean;
   toggleModal: (x: boolean) => void;
-  onSubmit: () => void;
+  /** Runs as the form action, so the Submit button stays disabled until it finishes. */
+  onSubmit: () => void | Promise<void>;
   handleEnterPassword: (x: any) => void;
   email: string;
+}
+
+function SubmitButton() {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      className="font-mont inline-flex w-full justify-center rounded-md bg-parts-pass-blue px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-parts-pass-green focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 sm:col-start-2"
+    >
+      Submit
+    </button>
+  );
 }
 
 export default function ReAuthModal({ open, toggleModal, handleEnterPassword, email, onSubmit }: ReAuthModal) {
@@ -43,6 +58,7 @@ export default function ReAuthModal({ open, toggleModal, handleEnterPassword, em
               leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
             >
               <DialogPanel className="relative transform overflow-hidden rounded-lg bg-white px-4 pb-4 pt-5 text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg sm:p-6">
+                <form action={async () => onSubmit()}>
                 <div>
                   <div className="absolute right-0 top-0 hidden pr-4 pt-4 sm:block">
                     <button
@@ -69,14 +85,9 @@ export default function ReAuthModal({ open, toggleModal, handleEnterPassword, em
                   </div>
                 </div>
                 <div className="mt-5 sm:mt-6 w-full sm:w-3/5 mx-auto">
-                  <button
-                    type="button"
-                    className="font-mont inline-flex w-full justify-center rounded-md bg-parts-pass-blue px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-parts-pass-green focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 sm:col-start-2"
-                    onClick={onSubmit}
-                  >
-                    Submit
-                  </button>
+                  <SubmitButton />
                 </div>
+                </form>
               </DialogPanel>
             </TransitionChild>
           </div>

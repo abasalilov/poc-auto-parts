@@ -40,19 +40,19 @@ export async function generateStaticParams() {
 }
 
 interface PageProps {
-  params: { brand: string; partNumber: string };
+  params: Promise<{ brand: string; partNumber: string }>;
 }
 
 const getCachedProduct = cache(getProduct);
 
-const loadProduct = async ({ brand, partNumber }: PageProps["params"]) => {
+const loadProduct = async ({ brand, partNumber }: Awaited<PageProps["params"]>) => {
   const product = await getCachedProduct(decodeURIComponent(brand).toLowerCase(), decodeURIComponent(partNumber));
   if (!product || (await hasImageFolder(product.lineCode))) return product;
   return { ...product, images: [] };
 };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const product = await loadProduct(params);
+  const product = await loadProduct(await params);
   if (!product) return { title: "Part not found | Parts Pass", robots: { index: false } };
 
   const url = productUrl(product) ?? undefined;
@@ -199,7 +199,8 @@ const listExists = (filter: { brand?: string; partType?: string }) =>
       return false;
     });
 
-export default async function ProductPage({ params }: PageProps) {
+export default async function ProductPage(props: PageProps) {
+  const params = await props.params;
   const product = await loadProduct(params);
   if (!product) notFound();
 

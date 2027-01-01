@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { SHIP_CUTOFF, TRANSIT_DAYS } from "@/lib/shippingRates";
 
+// The countdown depends on the current time, so it is never cached.
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
