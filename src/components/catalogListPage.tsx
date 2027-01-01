@@ -139,3 +139,31 @@ export default function CatalogListPage({
     </div>
   );
 }
+
+/** Skeleton for the brand and part type lists while the server loads the page (see their loading.tsx). */
+export function CatalogListLoading({ label }: { label: string }) {
+  return (
+    <div className="bg-white">
+      <Header />
+      <main
+        className="mx-auto max-w-7xl animate-pulse px-4 pb-16 pt-6 sm:px-6 lg:px-8"
+        aria-busy="true"
+        aria-label={label}
+      >
+        <div className="mb-6 h-4 w-48 rounded bg-gray-200" />
+        <div className="h-8 w-1/2 rounded bg-gray-200" />
+        <div className="mt-3 h-4 w-3/4 max-w-3xl rounded bg-gray-200" />
+        <div className="mt-6 flex flex-wrap gap-2">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <div key={idx} className="h-7 w-24 rounded-full bg-gray-100" />
+          ))}
+        </div>
+        <ul className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, idx) => (
+            <li key={idx} className="h-64 rounded-lg border border-gray-200 bg-gray-50" />
+          ))}
+        </ul>
+      </main>
+    </div>
+  );
+}

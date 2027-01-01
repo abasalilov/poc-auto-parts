@@ -45,14 +45,16 @@ interface PageProps {
 
 const getCachedProduct = cache(getProduct);
 
-const loadProduct = async ({ brand, partNumber }: Awaited<PageProps["params"]>) => {
+/** Per-request memo so generateMetadata and the page share one lookup. */
+const loadProduct = cache(async (brand: string, partNumber: string) => {
   const product = await getCachedProduct(decodeURIComponent(brand).toLowerCase(), decodeURIComponent(partNumber));
   if (!product || (await hasImageFolder(product.lineCode))) return product;
   return { ...product, images: [] };
-};
+});
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const product = await loadProduct(await params);
+  const { brand, partNumber } = await params;
+  const product = await loadProduct(brand, partNumber);
   if (!product) return { title: "Part not found | Parts Pass", robots: { index: false } };
 
   const url = productUrl(product) ?? undefined;
@@ -201,7 +203,7 @@ const listExists = (filter: { brand?: string; partType?: string }) =>
 
 export default async function ProductPage(props: PageProps) {
   const params = await props.params;
-  const product = await loadProduct(params);
+  const product = await loadProduct(params.brand, params.partNumber);
   if (!product) notFound();
 
   const brand = decodeURIComponent(params.brand).toLowerCase();

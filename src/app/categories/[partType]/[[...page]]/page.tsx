@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 
 import CatalogListPage, { type ListChip } from "@/components/catalogListPage";
@@ -34,6 +35,10 @@ const load = async ({ partType: slug, page: segments }: Awaited<PageProps["param
   };
 };
 
+/** Per-request memo so generateMetadata and the page share one lookup. */
+const loadCached = cache((key: string) => load(JSON.parse(key)));
+const loadList = (params: Awaited<PageProps["params"]>) => loadCached(JSON.stringify(params));
+
 type PartTypeList = NonNullable<Awaited<ReturnType<typeof load>>>;
 
 const listName = (list: PartTypeList, lowerCaseType = false) => {
@@ -42,7 +47,7 @@ const listName = (list: PartTypeList, lowerCaseType = false) => {
 };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const list = await load(await params);
+  const list = await loadList(await params);
   if (!list) return { title: "Category not found | Parts Pass", robots: { index: false } };
   const suffix = list.page > 1 ? ` – Page ${list.page}` : "";
   const title = `${listName(list)}${suffix} | Parts Pass`;
@@ -65,7 +70,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function PartTypePage({ params }: PageProps) {
-  const list = await load(await params);
+  const list = await loadList(await params);
   if (!list) notFound();
   const brandSlug = list.brand?.slug;
   const [parts, brands] = await Promise.all([

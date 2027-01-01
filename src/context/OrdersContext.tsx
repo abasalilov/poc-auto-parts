@@ -48,7 +48,7 @@ export default function OrdersContextProvider(props: PropsWithChildren) {
     [orders]
   );
 
-  return <OrdersContext.Provider value={value}>{props.children}</OrdersContext.Provider>;
+  return <OrdersContext value={value}>{props.children}</OrdersContext>;
 }
 
 export const useOrders = () => useContext(OrdersContext);

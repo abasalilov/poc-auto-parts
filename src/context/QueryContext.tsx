@@ -40,9 +40,9 @@ export default function QueryContextProvider(props: PropsWithChildren) {
   );
 
   return (
-    <QueryContext.Provider value={value}>
+    <QueryContext value={value}>
       {props.children}
-    </QueryContext.Provider>
+    </QueryContext>
   );
 }
 
