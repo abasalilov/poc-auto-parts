@@ -57,7 +57,7 @@ export default function MobileContextProvider({ children }: PropsWithChildren) {
   );
 
   return (
-    <MobileContext.Provider value={value}>{children}</MobileContext.Provider>
+    <MobileContext value={value}>{children}</MobileContext>
   );
 }
 export const useMobile = () => useContext(MobileContext);

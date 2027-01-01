@@ -131,7 +131,7 @@ export default function PartSearchContextProvider(props: PropsWithChildren) {
   );
 
   return (
-    <PartSearchContext.Provider value={value}>{props.children}</PartSearchContext.Provider>
+    <PartSearchContext value={value}>{props.children}</PartSearchContext>
   );
 }
 

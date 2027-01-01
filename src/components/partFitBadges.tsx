@@ -46,7 +46,7 @@ export function PartFitProvider({ items, children }: PropsWithChildren<{ items: 
   }, [engine, itemsKey]);
 
   const current = engine && fits?.key === requestKey ? fits.fits : null;
-  return <FitContext.Provider value={current}>{children}</FitContext.Provider>;
+  return <FitContext value={current}>{children}</FitContext>;
 }
 
 /** Fit for one card: unknown until the vehicle check returns. */
