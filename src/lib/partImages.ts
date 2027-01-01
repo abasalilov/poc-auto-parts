@@ -12,7 +12,10 @@ export const listImageFolders = async (): Promise<string[] | null> => {
     do {
       const params = new URLSearchParams({ delimiter: "/", fields: "prefixes,nextPageToken" });
       if (pageToken) params.set("pageToken", pageToken);
-      const res = await fetch(`https://storage.googleapis.com/storage/v1/b/${BUCKET}/o?${params}`);
+      // The bucket listing only changes when images are uploaded: cache it for 1 day (as Next 14 did by default).
+      const res = await fetch(`https://storage.googleapis.com/storage/v1/b/${BUCKET}/o?${params}`, {
+        next: { revalidate: 86400 },
+      });
       if (!res.ok) return null;
       const page: { prefixes?: string[]; nextPageToken?: string } = await res.json();
       folders.push(...(page.prefixes ?? []).map((prefix) => prefix.replace(/\/$/, "")));

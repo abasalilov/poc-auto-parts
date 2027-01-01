@@ -2,6 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { findProductPathByPartKey } from "@/lib/productQueries";
 
+// Legacy URL redirects depend on the path; computed per request, then cached at the CDN for 1 day by CACHE.
+export const dynamic = "force-dynamic";
+
 const PRODUCT_DEPTH = 8;
 const CACHE = "public, s-maxage=86400, stale-while-revalidate=604800";
 

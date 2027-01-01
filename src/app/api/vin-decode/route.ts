@@ -1,4 +1,6 @@
 export const runtime = "nodejs";
+// VIN decode is a per-user POST to a live API; never cached (it keeps its own in-memory cache).
+export const dynamic = "force-dynamic";
 
 type VinDecodeResult = {
   year: string;
@@ -76,6 +78,7 @@ export async function POST(req: Request) {
   }
 
   const url = `https://vpic.nhtsa.dot.gov/api/vehicles/decodevinvalues/${rawVin}?format=json`;
+  // Live lookup; results are kept in vinDecodeCache instead of the fetch cache.
   const response = await fetch(url, { method: "GET", cache: "no-store" }).catch(() => null);
   if (!response || !response.ok) {
     return Response.json(

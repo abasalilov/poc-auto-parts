@@ -1,6 +1,8 @@
 import { getEngineCategoryCounts } from "@/lib/partSearchQueries";
 
 export const runtime = "nodejs";
+// Category counts change only on catalog refresh; computed per request, then cached at the CDN for 1 hour by its Cache-Control header.
+export const dynamic = "force-dynamic";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ engineId: string }> }) {
   const engineId = Number((await params).engineId);
