@@ -18,6 +18,7 @@ const workSans = Work_Sans({ variable: "--work-font", subsets: ["latin"] });
 export const metadata: Metadata = {
   title: "Parts Pass",
   description: "Find auto parts at great prices",
+  other: { "facebook-domain-verification": "uetlxmdj8ijtfo981bkiwl5g1d1cw8" },
 };
 
 export default function RootLayout({
@@ -37,8 +38,8 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${montserrat.variable} ${workSans.variable}`}>
       <head>
+        {/* The Metadata API can only emit name= meta tags, and this one uses property=. */}
         <meta property="og:logo" content={`${siteUrl}/parts_pass_logo_white.png`} />
-        <meta name="facebook-domain-verification" content="uetlxmdj8ijtfo981bkiwl5g1d1cw8" />
       </head>
       <body>
         <Providers>

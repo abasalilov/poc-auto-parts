@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 
 import CatalogListPage from "@/components/catalogListPage";
@@ -24,8 +25,12 @@ const load = async ({ brand: slug, page: segments }: Awaited<PageProps["params"]
   return { slug, name: summary.brandName, count: summary.count, page };
 };
 
+/** Per-request memo so generateMetadata and the page share one lookup. */
+const loadCached = cache((key: string) => load(JSON.parse(key)));
+const loadList = (params: Awaited<PageProps["params"]>) => loadCached(JSON.stringify(params));
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const brand = await load(await params);
+  const brand = await loadList(await params);
   if (!brand) return { title: "Brand not found | Parts Pass", robots: { index: false } };
   const suffix = brand.page > 1 ? ` – Page ${brand.page}` : "";
   return {
@@ -36,7 +41,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function BrandPage({ params }: PageProps) {
-  const brand = await load(await params);
+  const brand = await loadList(await params);
   if (!brand) notFound();
   const [parts, partTypes] = await Promise.all([
     getListPage({ brand: brand.slug }, brand.page),
