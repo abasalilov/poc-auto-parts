@@ -1,6 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
+import { headers, type UnsafeUnwrappedHeaders } from "next/headers";
 import Stripe from "stripe";
 
 import { checkoutReturnPath, normalizeCheckoutLines } from "@/lib/checkoutLines";
@@ -11,7 +11,7 @@ import { SHIPPING_LINE_NAME, shippingLineItem } from "@/lib/stripeCheckout";
 
 const getSiteUrl = () => {
   if (process.env.NODE_ENV === "development") {
-    const host = headers().get("host");
+    const host = (headers() as unknown as UnsafeUnwrappedHeaders).get("host");
     if (host) return `http://${host}`;
   }
   const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || "";

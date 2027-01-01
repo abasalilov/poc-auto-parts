@@ -1,8 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  experimental: {
-    serverComponentsExternalPackages: ["mysql2"],
-  },
+  serverExternalPackages: ["mysql2"],
   async redirects() {
     return [
       { source: "/parts/:brand", destination: "/brands/:brand", permanent: true },
