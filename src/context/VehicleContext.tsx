@@ -359,9 +359,9 @@ export default function VehicleContextProvider(props: PropsWithChildren) {
   );
 
   return (
-    <VehicleContext.Provider value={value}>
+    <VehicleContext value={value}>
       {props.children}
-    </VehicleContext.Provider>
+    </VehicleContext>
   );
 }
 
