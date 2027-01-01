@@ -15,8 +15,8 @@ const redirectTo = (request: NextRequest, path: string) => {
  * The old vehicle catalog is retired. Old product URLs (last segment is the part key)
  * permanently redirect to the canonical product page; everything else goes home.
  */
-export async function GET(request: NextRequest, { params }: { params: { slug?: string[] } }) {
-  const segments = params.slug ?? [];
+export async function GET(request: NextRequest, { params }: { params: Promise<{ slug?: string[] }> }) {
+  const segments = (await params).slug ?? [];
   const partKey = segments.length === PRODUCT_DEPTH ? segments[PRODUCT_DEPTH - 1] : "";
 
   if (/^\d{1,12}$/.test(partKey)) {
