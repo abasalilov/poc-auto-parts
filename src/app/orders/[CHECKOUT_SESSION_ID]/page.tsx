@@ -1,5 +1,5 @@
 "use client";
-import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { use, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useFirestore } from "reactfire";
 import {
@@ -38,9 +38,9 @@ const usd = (cents: number) =>
   formatCurrencyString({ value: cents, currency: "USD" });
 
 interface OrderConfirmationPageProps {
-  params: {
+  params: Promise<{
     CHECKOUT_SESSION_ID: string;
-  };
+  }>;
 }
 
 type SummaryState =
@@ -53,7 +53,7 @@ export default function OrderConfirmationPage({
 }: OrderConfirmationPageProps) {
   const firestore = useFirestore();
   const { clearCart, cartDetails } = useShoppingCart();
-  const { CHECKOUT_SESSION_ID } = params;
+  const { CHECKOUT_SESSION_ID } = use(params);
   const { user } = useContext(UserContext);
   const { startedCheckout, setStartedCheckout } = useCart();
   const { engineTitle, make, model, year } = useVehicle();
