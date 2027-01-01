@@ -47,6 +47,7 @@ export const fetchStockDetail = async (
   try {
     const url = new URL(endpoint);
     url.searchParams.set("reqData", reqData);
+    // Live stock must be current, so it is never cached.
     const response = await fetch(url, {
       cache: "no-store",
       signal: AbortSignal.timeout(timeoutMs),

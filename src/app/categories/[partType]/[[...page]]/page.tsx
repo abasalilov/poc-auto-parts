@@ -14,11 +14,11 @@ export async function generateStaticParams() {
 }
 
 interface PageProps {
-  params: { partType: string; page?: string[] };
+  params: Promise<{ partType: string; page?: string[] }>;
 }
 
 /** `/categories/<type>[/brand/<brand>][/<page>]`; the brand-narrowed lists aren't indexed. */
-const load = async ({ partType: slug, page: segments }: PageProps["params"]) => {
+const load = async ({ partType: slug, page: segments }: Awaited<PageProps["params"]>) => {
   const parsed = parseCategorySegments(segments);
   if (!parsed) return null;
   const { brand, page } = parsed;
@@ -42,7 +42,7 @@ const listName = (list: PartTypeList, lowerCaseType = false) => {
 };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const list = await load(params);
+  const list = await load(await params);
   if (!list) return { title: "Category not found | Parts Pass", robots: { index: false } };
   const suffix = list.page > 1 ? ` – Page ${list.page}` : "";
   const title = `${listName(list)}${suffix} | Parts Pass`;
@@ -65,7 +65,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function PartTypePage({ params }: PageProps) {
-  const list = await load(params);
+  const list = await load(await params);
   if (!list) notFound();
   const brandSlug = list.brand?.slug;
   const [parts, brands] = await Promise.all([

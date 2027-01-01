@@ -3,6 +3,8 @@ import type { RowDataPacket } from "mysql2/promise";
 import { query } from "@/lib/db";
 
 export const runtime = "nodejs";
+// Image names are catalog data keyed by the query string; computed per request, then cached at the CDN for 1 day by its Cache-Control header.
+export const dynamic = "force-dynamic";
 
 const VALID = /^[A-Za-z0-9-]{1,40}$/;
 

@@ -1,6 +1,8 @@
 import { getRelatedParts } from "@/lib/relatedParts";
 
 export const runtime = "nodejs";
+// Related parts are catalog data keyed by the query string; computed per request, then cached at the CDN for 1 day by its Cache-Control header.
+export const dynamic = "force-dynamic";
 
 const MAX_PART_IDS = 20;
 

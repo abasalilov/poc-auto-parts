@@ -13,10 +13,10 @@ export async function generateStaticParams() {
 }
 
 interface PageProps {
-  params: { brand: string; page?: string[] };
+  params: Promise<{ brand: string; page?: string[] }>;
 }
 
-const load = async ({ brand: slug, page: segments }: PageProps["params"]) => {
+const load = async ({ brand: slug, page: segments }: Awaited<PageProps["params"]>) => {
   const page = parsePageSegment(segments);
   if (page === null) return null;
   const summary = await getListSummary({ brand: slug });
@@ -25,7 +25,7 @@ const load = async ({ brand: slug, page: segments }: PageProps["params"]) => {
 };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const brand = await load(params);
+  const brand = await load(await params);
   if (!brand) return { title: "Brand not found | Parts Pass", robots: { index: false } };
   const suffix = brand.page > 1 ? ` – Page ${brand.page}` : "";
   return {
@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function BrandPage({ params }: PageProps) {
-  const brand = await load(params);
+  const brand = await load(await params);
   if (!brand) notFound();
   const [parts, partTypes] = await Promise.all([
     getListPage({ brand: brand.slug }, brand.page),

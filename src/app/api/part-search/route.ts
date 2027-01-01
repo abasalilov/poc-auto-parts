@@ -1,6 +1,8 @@
 import { searchEngineParts } from "@/lib/partSearchQueries";
 
 export const runtime = "nodejs";
+// Search depends on the query string; computed per request, then cached at the CDN for 5 minutes by its Cache-Control header.
+export const dynamic = "force-dynamic";
 
 const toList = (value: string | null) =>
   (value ?? "")

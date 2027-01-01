@@ -2,6 +2,8 @@ import { itemsFittingEngine } from "@/lib/productQueries";
 import type { ItemKey } from "@/lib/productUrl";
 
 export const runtime = "nodejs";
+// Fitment is catalog data keyed by the query string; computed per request, then cached at the CDN for 1 day by its Cache-Control header.
+export const dynamic = "force-dynamic";
 
 const MAX_ITEMS = 48;
 const ITEM = /^([A-Z0-9]{1,20}):([A-Z0-9-]{1,40})$/;
