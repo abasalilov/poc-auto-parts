@@ -115,6 +115,14 @@ export default function CheckoutForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status?.type]);
 
+  /** The pay flow, set below once the checkout has loaded; the form action calls it. */
+  const payRef = useRef<() => Promise<void>>(async () => {});
+  /** Pay form action, declared before the early returns; React runs one at a time and the button stays disabled while it runs. */
+  const [, payAction, payPending] = useActionState(async (): Promise<null> => {
+    await payRef.current();
+    return null;
+  }, null);
+
   if (checkoutState.type === "loading") {
     return (
       <p className="font-mont py-24 text-center text-sm text-gray-500">
@@ -185,39 +193,34 @@ export default function CheckoutForm({
     return true;
   };
 
-  /** Pay form action; React runs one at a time and the button stays disabled while it runs. */
-  const [, payAction, payPending] = useActionState(
-    async (): Promise<null> => {
-      setPaymentError("");
-      if (!email.trim()) {
-        setEmailError("Enter your email so we can send your receipt.");
-        track("checkout_validation_error", { error_message: "email" });
-        return null;
-      }
-      if (!(await saveEmail())) {
-        track("checkout_validation_error", { error_message: "email" });
-        return null;
-      }
-      if (!(await priceShippingFor(checkout.shippingAddress?.address.state))) {
-        return null;
-      }
+  payRef.current = async () => {
+    setPaymentError("");
+    if (!email.trim()) {
+      setEmailError("Enter your email so we can send your receipt.");
+      track("checkout_validation_error", { error_message: "email" });
+      return;
+    }
+    if (!(await saveEmail())) {
+      track("checkout_validation_error", { error_message: "email" });
+      return;
+    }
+    if (!(await priceShippingFor(checkout.shippingAddress?.address.state))) {
+      return;
+    }
 
-      setPaying(true);
-      track(
-        "checkout_pay_clicked",
-        { tax_ready: checkout.tax.status === "ready" },
-        true,
-      );
-      const result = await checkout.confirm();
-      if (result.type === "error") {
-        setPaying(false);
-        setPaymentError(result.error.message);
-        trackConfirmError(result.error);
-      }
-      return null;
-    },
-    null,
-  );
+    setPaying(true);
+    track(
+      "checkout_pay_clicked",
+      { tax_ready: checkout.tax.status === "ready" },
+      true,
+    );
+    const result = await checkout.confirm();
+    if (result.type === "error") {
+      setPaying(false);
+      setPaymentError(result.error.message);
+      trackConfirmError(result.error);
+    }
+  };
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12">
