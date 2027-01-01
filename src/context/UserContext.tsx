@@ -103,7 +103,7 @@ export default function UserContextProvider(props: PropsWithChildren) {
   );
 
   return (
-    <UserContext.Provider value={value}>{props.children}</UserContext.Provider>
+    <UserContext value={value}>{props.children}</UserContext>
   );
 }
 export const useUserContext = () => useContext(UserContext);

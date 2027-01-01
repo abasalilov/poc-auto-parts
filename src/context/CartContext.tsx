@@ -230,7 +230,7 @@ export default function CartContextProvider(props: PropsWithChildren) {
   };
 
   return (
-    <CartContext.Provider
+    <CartContext
       value={{
         checkout,
         startOnSiteCheckout,
@@ -248,7 +248,7 @@ export default function CartContextProvider(props: PropsWithChildren) {
       }}
     >
       {props.children}
-    </CartContext.Provider>
+    </CartContext>
   );
 }
 

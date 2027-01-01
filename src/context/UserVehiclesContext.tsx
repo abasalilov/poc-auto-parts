@@ -64,7 +64,7 @@ export default function UserVehiclesContextProvider(props: PropsWithChildren) {
     [vehicles, loadingVehicles]
   );
 
-  return <UserVehiclesContext.Provider value={value}>{props.children}</UserVehiclesContext.Provider>;
+  return <UserVehiclesContext value={value}>{props.children}</UserVehiclesContext>;
 }
 
 export const useUserVehicles = () => useContext(UserVehiclesContext);
